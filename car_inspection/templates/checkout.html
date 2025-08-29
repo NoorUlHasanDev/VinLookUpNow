@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="checkout">
+    <div class="container">
+        <h1>Complete Your Order</h1>
+        
+        <div class="checkout-grid">
+            <div class="checkout-form">
+                <h2>Customer Information</h2>
+                <form id="customerForm">
+                    <div class="form-group">
+                        <label for="vin">VIN Number *</label>
+                        <input type="text" id="vin" name="vin" required pattern="[A-HJ-NPR-Z0-9]{17}" 
+                               title="17-character Vehicle Identification Number" placeholder="Enter 17-digit VIN">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email Address *</label>
+                        <input type="email" id="email" name="email" required placeholder="your@email.com">
+                    </div>
+
+                    <h2>Billing Details</h2>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="first_name">First Name *</label>
+                            <input type="text" id="first_name" name="first_name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="last_name">Last Name *</label>
+                            <input type="text" id="last_name" name="last_name" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phone">Phone Number</label>
+                        <input type="tel" id="phone" name="phone" placeholder="(123) 456-7890">
+                    </div>
+
+                    <input type="hidden" name="package" id="package" value="{{ package }}">
+                    
+                    <!-- Payment Section -->
+                    <div class="payment-section">
+                        <h2>Payment Method</h2>
+                        <p class="payment-note">Complete all fields above to enable payment</p>
+                        
+                        <!-- Only PayPal Button -->
+                        <div id="paypal-button-container" class="payment-button-container disabled">
+                            <div class="paypal-button-overlay">
+                                <i class="fas fa-lock"></i>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="order-summary">
+                <h2>Your Order</h2>
+                <div class="summary-card">
+                    <div class="summary-item">
+                        <h4>{{ package|title }} Plan</h4>
+                        <p>${{ "%.2f"|format(amount) }}</p>
+                    </div>
+                    <div class="summary-total">
+                        <h4>Total</h4>
+                        <p>${{ "%.2f"|format(amount) }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Hidden div to store amount for JavaScript -->
+<div id="orderAmount" data-amount="{{ amount }}" style="display: none;"></div>
+
+<!-- PayPal SDK based on mode -->
+{% if paypal_mode == "live" %}
+    <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&currency=USD"></script>
+{% else %}
+    <script src="https://www.sandbox.paypal.com/sdk/js?client-id={{ paypal_client_id }}&currency=USD"></script>
+{% endif %}
+
+<script>
+    // Store the amount in a JavaScript variable
+    const orderAmount = parseFloat(document.getElementById('orderAmount').getAttribute('data-amount'));
+    
+    // Form validation function
+    function validateForm() {
+        const vin = document.getElementById('vin').value;
+        const email = document.getElementById('email').value;
+        const firstName = document.getElementById('first_name').value;
+        const lastName = document.getElementById('last_name').value;
+        
+        if (vin.length !== 17) {
+            return false;
+        }
+        
+        if (!email.includes('@')) {
+            return false;
+        }
+        
+        if (!firstName || !lastName) {
+            return false;
+        }
+        
+        return true;
+    }
+
+    // Function to update PayPal button state
+    function updatePayPalButtonState() {
+        const paypalContainer = document.getElementById('paypal-button-container');
+        const isFormValid = validateForm();
+        
+        if (isFormValid) {
+            paypalContainer.classList.remove('disabled');
+        } else {
+            paypalContainer.classList.add('disabled');
+        }
+    }
+
+    // Function to render PayPal buttons
+    function renderPayPalButtons() {
+        paypal.Buttons({
+            style: {
+                layout: 'vertical',
+                color: 'gold',
+                shape: 'rect',
+                label: 'paypal'
+            },
+            createOrder: function(data, actions) {
+                if (!validateForm()) {
+                    // Should not reach here if button is properly disabled
+                    return false;
+                }
+                
+                return actions.order.create({
+                    purchase_units: [{
+                        amount: {
+                            value: orderAmount.toFixed(2),
+                            currency_code: 'USD'
+                        }
+                    }]
+                });
+            },
+            onApprove: function(data, actions) {
+                return actions.order.capture().then(function(details) {
+                    // Show processing message
+                    const paypalContainer = document.getElementById('paypal-button-container');
+                    paypalContainer.innerHTML = '<div class="processing-message"><i class="fas fa-spinner fa-spin"></i> Processing your order...</div>';
+                    
+                    // Form data collect karen
+                    const formData = new FormData();
+                    formData.append('vin', document.getElementById('vin').value);
+                    formData.append('email', document.getElementById('email').value);
+                    formData.append('first_name', document.getElementById('first_name').value);
+                    formData.append('last_name', document.getElementById('last_name').value);
+                    formData.append('phone', document.getElementById('phone').value);
+                    formData.append('package', document.getElementById('package').value);
+                    formData.append('payment_id', details.id);
+                    
+                    // Server ko data bhejen
+                    fetch('{{ url_for("checkout") }}', {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(response => response.json())
+                    .then(responseData => {
+                        if (responseData.success) {
+                            window.location.href = '{{ url_for("thankyou") }}?order_id=' + responseData.order_id;
+                        } else {
+                            alert('Payment successful but order creation failed: ' + responseData.message);
+                            paypalContainer.innerHTML = ''; // Reset container
+                            renderPayPalButtons(); // Re-render button
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('An error occurred during payment processing.');
+                        paypalContainer.innerHTML = ''; // Reset container
+                        renderPayPalButtons(); // Re-render button
+                    });
+                });
+            },
+            onError: function(err) {
+                console.error('PayPal Checkout Error:', err);
+                alert('An error occurred with PayPal checkout. Please try again.');
+            }
+        }).render('#paypal-button-container');
+    }
+    
+    // Initialize form field event listeners
+    function initFormListeners() {
+        const formFields = ['vin', 'email', 'first_name', 'last_name', 'phone'];
+        
+        formFields.forEach(field => {
+            const element = document.getElementById(field);
+            if (element) {
+                element.addEventListener('input', updatePayPalButtonState);
+                element.addEventListener('change', updatePayPalButtonState);
+            }
+        });
+    }
+    
+    // Initialize PayPal buttons only when form is valid
+    function initPayPal() {
+        const paypalContainer = document.getElementById('paypal-button-container');
+        
+        // Initially disable the button
+        paypalContainer.classList.add('disabled');
+        
+        // Set up form validation
+        initFormListeners();
+        
+        // Render PayPal buttons but they'll be visually disabled
+        renderPayPalButtons();
+    }
+    
+    // Initialize when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        if (document.getElementById('paypal-button-container')) {
+            initPayPal();
+        }
+    });
+</script>
+
+<style>
+    .payment-section {
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 1px solid #eee;
+    }
+    
+    .payment-note {
+        color: #666;
+        font-size: 0.9rem;
+        margin-bottom: 1rem;
+        text-align: center;
+    }
+    
+    .payment-button-container {
+        margin-top: 1rem;
+        position: relative;
+    }
+    
+    #paypal-button-container {
+        min-height: 50px;
+        position: relative;
+    }
+    
+    #paypal-button-container.disabled {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+    
+    .paypal-button-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.9);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 10;
+        border-radius: 4px;
+        color: #666;
+    }
+    
+    .paypal-button-overlay i {
+        font-size: 1.5rem;
+        margin-bottom: 0.5rem;
+        color: #0070ba;
+    }
+    
+    .paypal-button-overlay span {
+        font-size: 0.9rem;
+        text-align: center;
+    }
+    
+    #paypal-button-container:not(.disabled) .paypal-button-overlay {
+        display: none;
+    }
+    
+    .processing-message {
+        text-align: center;
+        padding: 2rem;
+        color: #0070ba;
+        font-weight: 500;
+    }
+</style>
+{% endblock %}
