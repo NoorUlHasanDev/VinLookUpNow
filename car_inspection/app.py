@@ -11,6 +11,8 @@ from flask_sqlalchemy import SQLAlchemy
 import sqlalchemy as sa
 from sqlalchemy import create_engine, MetaData, Table
 from sqlalchemy.orm import sessionmaker
+import hmac
+import hashlib
 
 # Load environment variables
 load_dotenv()
@@ -104,6 +106,27 @@ def datetime_format(value):
     if isinstance(value, datetime):
         return value.strftime('%B %d, %Y at %I:%M %p')
     return value
+
+@app.route('/github-webhook', methods=['POST'])
+def github_webhook():
+    # Verify signature
+    signature = request.headers.get('X-Hub-Signature-256')
+    secret = os.environ.get('GITHUB_WEBHOOK_SECRET', '')
+    
+    if secret:
+        hash_object = hmac.new(secret.encode(), request.data, hashlib.sha256)
+        expected_signature = 'sha256=' + hash_object.hexdigest()
+        
+        if not hmac.compare_digest(signature, expected_signature):
+            return "Invalid signature", 403
+
+    # Pull latest code
+    try:
+        repo_path = '/home/noorulhasan408/VinLookUpNow/car_inspection'
+        subprocess.run(['git', '-C', repo_path, 'pull', 'origin', 'main'], check=True)
+        return "Code updated successfully", 200
+    except subprocess.CalledProcessError as e:
+        return f"Error updating code: {e}", 500
 
 @app.route('/admin/dashboard')
 def admin_dashboard():
