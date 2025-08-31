@@ -453,6 +453,12 @@ def log_database_status():
         logger.error(f"DATABASE_STATUS_ERROR: {e}")
 
 @app.before_request
+def force_www():
+    if request.host == "vinlookupnow.com":
+        return redirect("https://www.vinlookupnow.com" + request.full_path, code=301)
+
+
+@app.before_request
 def log_before_request():
     import random
     if random.randint(1, 10) == 1:
