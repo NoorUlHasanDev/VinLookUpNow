@@ -453,7 +453,7 @@ def log_database_status():
         logger.error(f"DATABASE_STATUS_ERROR: {e}")
 
 @app.before_request
-def force_www():
+def redirect_non_www():
     if request.host == "vinlookupnow.com":
         return redirect("https://www.vinlookupnow.com" + request.full_path, code=301)
 
