@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://vinlookupnow.com/sitemap.xml
