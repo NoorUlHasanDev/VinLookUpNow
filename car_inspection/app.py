@@ -13,6 +13,7 @@ from sqlalchemy import create_engine, MetaData, Table
 from sqlalchemy.orm import sessionmaker
 import hmac
 import hashlib
+import subprocess
 
 # Load environment variables
 load_dotenv()
@@ -111,24 +112,55 @@ def datetime_format(value):
 
 @app.route('/github-webhook', methods=['POST'])
 def github_webhook():
-    # Verify signature
-    signature = request.headers.get('X-Hub-Signature-256')
-    secret = os.environ.get('GITHUB_WEBHOOK_SECRET', '')
+    # 1. Verify Webhook Signature (Security)
+    signature = request.headers.get('X-Hub-Signature-256', '')
+    secret = os.environ.get('GITHUB_WEBHOOK_SECRET', '').encode()
     
     if secret:
-        hash_object = hmac.new(secret.encode(), request.data, hashlib.sha256)
-        expected_signature = 'sha256=' + hash_object.hexdigest()
+        # Generate expected signature
+        expected_signature = 'sha256=' + hmac.new(
+            secret, 
+            request.data, 
+            hashlib.sha256
+        ).hexdigest()
         
+        # Compare signatures securely
         if not hmac.compare_digest(signature, expected_signature):
             return "Invalid signature", 403
-
-    # Pull latest code
+    
+    # 2. Verify it's a push event to main branch
+    payload = request.get_json()
+    if payload.get('ref') != 'refs/heads/main':
+        return "Not a push to main branch", 200
+    
+    # 3. Pull Latest Code
     try:
         repo_path = '/home/noorulhasan408/VinLookUpNow/car_inspection'
-        subprocess.run(['git', '-C', repo_path, 'pull', 'origin', 'main'], check=True)
-        return "Code updated successfully", 200
-    except subprocess.CalledProcessError as e:
-        return f"Error updating code: {e}", 500
+        
+        # Git pull command
+        result = subprocess.run(
+            ['git', '-C', repo_path, 'pull', 'origin', 'main'],
+            capture_output=True,
+            text=True,
+            timeout=30
+        )
+        
+        if result.returncode == 0:
+            # 4. Install new dependencies if any
+            if 'requirements.txt' in result.stdout:
+                subprocess.run([
+                    'pip', 'install', '-r', 
+                    os.path.join(repo_path, 'requirements.txt')
+                ], timeout=60)
+            
+            return "Code updated successfully", 200
+        else:
+            return f"Git pull failed: {result.stderr}", 500
+            
+    except subprocess.TimeoutExpired:
+        return "Operation timed out", 500
+    except Exception as e:
+        return f"Error: {str(e)}", 500
 
 @app.route('/admin/dashboard')
 def admin_dashboard():
