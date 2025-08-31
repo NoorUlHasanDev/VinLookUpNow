@@ -14,6 +14,7 @@ from sqlalchemy.orm import sessionmaker
 import hmac
 import hashlib
 import subprocess
+from flask import Flask, send_from_directory
 
 # Load environment variables
 load_dotenv()
@@ -109,6 +110,16 @@ def datetime_format(value):
     if isinstance(value, datetime):
         return value.strftime('%B %d, %Y at %I:%M %p')
     return value
+
+
+@app.route('/robots.txt')
+def robots():
+    return send_from_directory('static', 'robots.txt')
+
+# Sitemap.xml serve karne ke liye
+@app.route('/sitemap.xml')
+def sitemap():
+    return send_from_directory('static', 'sitemap.xml')
 
 @app.route('/github-webhook', methods=['POST'])
 def github_webhook():
