@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vin LookUp Now - Vehicle History Reports</title>
+    <title>{% block title %}VIN Lookup Now - Vehicle History & VIN Decoder{% endblock %}</title>
+    
+     <meta name="description" content="{% block description %}Check Vehicle Details With VIN LookUp Now. Get Accurate VIN Decoding, Car History Report, and trusted data for buying or selling a car{% endblock %}">
+
     
     <!-- Simple Favicon -->
     <link rel="icon" href="{{ url_for('static', filename='images/favicon.ico') }}" type="image/x-icon">
