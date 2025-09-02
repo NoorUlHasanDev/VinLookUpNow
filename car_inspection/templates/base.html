@@ -7,13 +7,11 @@
     
      <meta name="description" content="{% block description %}Check Vehicle Details With VIN LookUp Now. Get Accurate VIN Decoding, Car History Report, and trusted data for buying or selling a car{% endblock %}">
 
-    
-    <!-- Simple Favicon -->
-    <link rel="icon" href="{{ url_for('static', filename='images/favicon.ico') }}" type="image/x-icon">
-    <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.ico') }}" type="image/x-icon">
-    
-    <!-- For modern browsers -->
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
+    <!-- New favicon (forces browser to use favicon2.png) -->
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon2.png') }}">
+
+<!-- Old favicon as fallback -->
+<link rel="alternate icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
     
     <!-- CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
