@@ -77,9 +77,9 @@
 
 <!-- PayPal SDK based on mode -->
 {% if paypal_mode == "live" %}
-    <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&currency=USD"></script>
+    <script src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&currency=GBP"></script>
 {% else %}
-    <script src="https://www.sandbox.paypal.com/sdk/js?client-id={{ paypal_client_id }}&currency=USD"></script>
+    <script src="https://www.sandbox.paypal.com/sdk/js?client-id={{ paypal_client_id }}&currency=GBP"></script>
 {% endif %}
 
 <script>
@@ -139,7 +139,7 @@
                     purchase_units: [{
                         amount: {
                             value: orderAmount.toFixed(2),
-                            currency_code: 'USD'
+                            currency_code: 'GBP'
                         }
                     }]
                 });
