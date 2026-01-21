@@ -21,6 +21,12 @@ load_dotenv()
 
 #noorulhasan
 
+basedir = os.path.abspath(os.path.dirname(__file__))
+
+# SQLite database
+SQLALCHEMY_DATABASE_URI = "sqlite:///" + os.path.join(basedir, "database.db")
+SQLALCHEMY_TRACK_MODIFICATIONS = False
+
 # PayPal configuration
 paypalrestsdk.configure({
     "mode": os.getenv('PAYPAL_MODE', 'live'),  # Ab 'live' mode use karega
@@ -567,4 +573,5 @@ if __name__ == '__main__':
     print("SECRET:", os.getenv('PAYPAL_CLIENT_SECRET') and "✅ Found" or "❌ Missing")
     print("MODE:", os.getenv('PAYPAL_MODE', 'live'))
     
+
     app.run(host="0.0.0.0", port=5000, debug=True)
