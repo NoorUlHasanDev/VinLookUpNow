@@ -27,11 +27,6 @@ basedir = os.path.abspath(os.path.dirname(__file__))
 SQLALCHEMY_DATABASE_URI = "sqlite:///" + os.path.join(basedir, "database.db")
 SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-
-# Flask session ke liye SECRET_KEY set kar rahe hain
-SECRET_KEY = os.environ.get("SECRET_KEY", "Vinlookupnow")
-app.config['SECRET_KEY'] = SECRET_KEY
-
 # PayPal configuration
 paypalrestsdk.configure({
     "mode": os.getenv('PAYPAL_MODE', 'live'),  # Ab 'live' mode use karega
@@ -50,6 +45,10 @@ app.config['DATABASE'] = 'database.db'
 # Flask-Admin Configuration
 app.config['FLASK_ADMIN_SWATCH'] = 'cerulean'
 app.config['FLASK_ADMIN_FLUID_LAYOUT'] = True
+
+# Flask session ke liye SECRET_KEY set kar rahe hain
+SECRET_KEY = os.environ.get("SECRET_KEY", "Vinlookupnow")
+app.config['SECRET_KEY'] = SECRET_KEY
 
 # Session configuration
 app.config.update(
@@ -580,4 +579,5 @@ if __name__ == '__main__':
     
 
     app.run(host="0.0.0.0", port=5000, debug=True)
+
 
