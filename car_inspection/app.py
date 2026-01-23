@@ -65,7 +65,7 @@ app.config.update(
 
 # Database setup for SQLAlchemy
 def get_sqlalchemy_engine():
-    return create_engine(f'sqlite:///{app.config["DATABASE"]}')
+    return create_engine(app.config["SQLALCHEMY_DATABASE_URI"])
 
 # Custom Admin Views
 class CustomerModelView(ModelView):
@@ -584,6 +584,7 @@ if __name__ == '__main__':
     
 
     app.run(host="0.0.0.0", port=5000, debug=True)
+
 
 
 
