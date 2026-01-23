@@ -39,8 +39,13 @@ logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
-app.secret_key = os.getenv('SECRET_KEY', 'fallback_secret_key_12345')
-app.config['DATABASE'] = 'database.db'
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+db_path = os.path.join(BASE_DIR, "database.db")
+
+app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "Vinlookupnow")
+app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{db_path}"
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 # Flask-Admin Configuration
 app.config['FLASK_ADMIN_SWATCH'] = 'cerulean'
@@ -579,5 +584,6 @@ if __name__ == '__main__':
     
 
     app.run(host="0.0.0.0", port=5000, debug=True)
+
 
 
