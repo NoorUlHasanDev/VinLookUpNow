@@ -104,7 +104,7 @@ admin = Admin(app, name='VinLookupNow Admin', template_mode='bootstrap3',
 
 # Database functions
 def get_db_connection():
-    conn = sqlite3.connect('database.db')
+    conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -584,6 +584,7 @@ if __name__ == '__main__':
     
 
     app.run(host="0.0.0.0", port=5000, debug=True)
+
 
 
 
